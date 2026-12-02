@@ -40,6 +40,10 @@ jobs:
               - '.github/renovate.json5'
               - '.github/workflows/renovate.yml'
               - '.config/mise/tasks/validate/renovate.sh'
+            kargs:
+              - 'build/helpers/kargs.d/**'
+              - 'build/10-build.sh'
+              - '.config/mise/tasks/validate/bootc-kargs.sh'
 
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -94,6 +98,14 @@ jobs:
         shell: bash
         run: mise run validate:shell-scripts
 
+      # --- Bootc kargs.d ---
+      - name: Validate Bootc kargs.d
+        id: kargs-validate
+        continue-on-error: true
+        if: ${{ !cancelled() && steps.filter.outputs.kargs == 'true' }}
+        shell: bash
+        run: mise run validate:bootc-kargs
+
       # --- Renovate ---
       - name: Validate Renovate Config
         id: renovate-validate
@@ -115,6 +127,7 @@ jobs:
           [[ "${{ steps.just-validate.outcome }}"     == "failure" ]] && failed+=("Justfiles")
           [[ "${{ steps.shell-validate.outcome }}"    == "failure" ]] && failed+=("Shell scripts")
           [[ "${{ steps.renovate-validate.outcome }}" == "failure" ]] && failed+=("Renovate config")
+          [[ "${{ steps.kargs-validate.outcome }}"   == "failure" ]] && failed+=("Bootc kargs.d")
           if (( ${#failed[@]} > 0 )); then
             echo "::error::Validations failed: ${failed[*]}"
             exit 1
