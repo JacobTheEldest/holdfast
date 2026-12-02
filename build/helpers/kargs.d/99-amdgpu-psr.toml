@@ -1,0 +1,11 @@
+# Mask unreliable AMD eDP self-refresh modes on Phoenix/RDNA 3 iGPUs
+# (Framework 13 780M): amdgpu.dcdebugmask=0x610 masks PSR (0x010),
+# PSR-SU (0x200), and Panel Replay (0x400). Safe no-op on non-AMD.
+# Full rationale: build/10-build.sh (amdgpu dcdebugmask block).
+#
+# bootc requires kargs.d files to be valid TOML with a `kargs` array:
+# https://bootc.dev/bootc/building/kernel-arguments.html
+# A bare `amdgpu.dcdebugmask=...` line is NOT TOML and is silently
+# ignored — this file shipped in that broken form until 2026-12, so the
+# karg was never actually image-delivered.
+kargs = ["amdgpu.dcdebugmask=0x610"]
