@@ -68,8 +68,22 @@ dconf update
 # Safe to apply on non-AMD hardware (it's a no-op). See:
 #   https://github.com/pop-os/cosmic-comp/issues/2375
 #   https://github.com/pop-os/cosmic-comp/pull/2382
+# bootc parses /usr/lib/bootc/kargs.d as TOML requiring kargs = ["..."]:
+#   https://bootc.dev/bootc/building/kernel-arguments.html
+# A bare `karg=value` line is silently ignored, so the source file must
+# stay valid TOML (see build/helpers/kargs.d/99-amdgpu-psr.toml).
 mkdir -p /usr/lib/bootc/kargs.d
-install -m 0644 /ctx/build/helpers/kargs.d/99-amdgpu-psr.conf /usr/lib/bootc/kargs.d/99-amdgpu-psr.conf
+install -m 0644 /ctx/build/helpers/kargs.d/99-amdgpu-psr.toml /usr/lib/bootc/kargs.d/99-amdgpu-psr.toml
+# Guard the delivery contract: bootc SILENTLY ignores kargs.d files that do
+# not define a kargs TOML array, so a broken file builds cleanly and delivers
+# nothing (this exact failure shipped undetected until 2026-12). Fail instead.
+for kargfile in /usr/lib/bootc/kargs.d/*; do
+    [ -f "$kargfile" ] || continue
+    grep -qE '^[[:space:]]*kargs[[:space:]]*=' "$kargfile" || {
+        echo "ERROR: $kargfile does not define kargs = [...] — bootc will silently ignore it" >&2
+        exit 1
+    }
+done
 
 # Disable cosmic-comp direct scanout to work around an AMD Phoenix
 # firmware bug that causes a black screen after login. The env var
