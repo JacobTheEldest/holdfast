@@ -53,12 +53,19 @@ exec-arg=''
 EOF
 dconf update
 
-# Disable AMD Panel Self-Refresh to prevent a known DMCUB firmware hang
-# that freezes the desktop on AMD Phoenix/RDNA 3 iGPUs (e.g. Framework 16
-# 780M) when running COSMIC. Upstream cosmic-comp triggers the hang via
-# unnecessary atomic_commit(ALLOW_MODESET) on udev events; this kernel
-# parameter avoids the underlying firmware bug. Safe to apply on non-AMD
-# hardware (it's a no-op). See:
+# Mask unreliable AMD eDP self-refresh modes on Phoenix/RDNA 3 iGPUs
+# (e.g. Framework 13 780M) via amdgpu.dcdebugmask=0x610:
+#   0x010 PSR          — masked: DMCUB firmware hang that freezes the desktop
+#                        when COSMIC triggers atomic_commit(ALLOW_MODESET) on
+#                        udev events (cosmic-comp issues/2375, PR/2382)
+#   0x200 PSR-SU       — masked: leaving this enabled in the 0x410 battery-
+#                        reclaim experiment reproduced the same black screen;
+#                        PSR-SU must remain disabled on this hardware setup
+#   0x400 Panel Replay — masked: HP dock HPD IRQ storm (MST link_index=5)
+#                        corrupts self-refresh state transitions and makes the
+#                        internal eDP panel physically cycle 8s-on/16s-off
+#                        (OS-invisible; every software channel reads flat)
+# Safe to apply on non-AMD hardware (it's a no-op). See:
 #   https://github.com/pop-os/cosmic-comp/issues/2375
 #   https://github.com/pop-os/cosmic-comp/pull/2382
 mkdir -p /usr/lib/bootc/kargs.d
