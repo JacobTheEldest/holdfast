@@ -65,6 +65,11 @@ fi
 echo "All COSMIC packages verified"
 echo "::endgroup::"
 
+echo "::group:: Add System76 COSMIC Flatpak remote"
+flatpak remote-add --if-not-exists --system cosmic https://apt.pop-os.org/cosmic/cosmic.flatpakrepo
+
+echo "::endgroup::"
+
 echo "::group:: Verify COSMIC Session"
 
 if [[ -f /usr/share/wayland-sessions/cosmic.desktop ]]; then
